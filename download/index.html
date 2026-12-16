@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>סינקים להורדה</title>
+<style>
+:root{--bg:#f6f4f1;--card:#fff;--ink:#222;--mut:#6b6b6b;--line:#ddd6cf;--acc:#d8782e;--bad:#c0392b;--ok:#2e7d4f;--sel:rgba(216,120,46,.22)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,"Segoe UI",Arial,sans-serif}
+main{max-width:920px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+button,select,input{font:inherit}
+button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:#b9aea4}button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.rec{background:var(--bad);border-color:var(--bad);color:#fff;font-size:17px;padding:10px 18px}
+select,input[type=text],input[type=url]{border:1px solid var(--line);border-radius:7px;padding:7px 9px;background:#fff;min-width:0}
+input.name{flex:1;font-size:17px}
+.mut{color:var(--mut)}.small{font-size:13px}.err{color:var(--bad)}.okc{color:var(--ok)}
+.tc{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+canvas.wave{width:100%;height:150px;display:block;background:#faf8f6;border:1px solid var(--line);border-radius:8px;cursor:crosshair;touch-action:none}
+.meter{height:10px;background:#eee;border-radius:5px;overflow:hidden;flex:1;min-width:120px}.meter i{display:block;height:100%;width:0;background:var(--ok);transition:width .08s}
+.timer{font-size:28px;font-weight:600}
+.tips{background:#fff8f0;border:1px solid #f0d9c2;border-radius:8px;padding:10px 12px}
+.tips b{color:var(--acc)}
+.sink{border-top:1px solid var(--line);padding-top:8px}.sink:first-child{border-top:0;padding-top:0}
+.sink .t{white-space:pre-wrap;color:#444;font-size:13px;margin-top:3px}
+[hidden]{display:none!important}
+.tx{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
+
+.txText{max-height:200px;overflow:auto;line-height:1.9;color:#777;font-size:15px}
+
+.txText span{cursor:pointer;border-radius:3px}
+.txText span:hover{background:#f3ece5}
+
+.txText span.in{font-weight:700;color:var(--ink)}
+.txText span.now{background:#ffe3c7}
+
+.take.act{outline:2px solid #e9b98f;outline-offset:-1px}
+.take h2{font-size:16px}
+kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;background:#fff}
+</style>
+</head>
+<body>
+<main>
+<div class="row between"><h1>סינקים להורדה</h1><button id="setBtn" class="small" hidden>חיבור לדסק</button></div>
+
+<section class="card" id="setup" hidden>
+  <h2>חיבור לדסק</h2>
+  <div class="small">מדביקים כאן את הקישור שהסקריפט בגוגל מדפיס. צריך לעשות את זה רק פעם אחת במחשב הזה.</div>
+  <div class="small">איך מקבלים אותו: <a href="https://script.google.com/home/projects/1qQ3K6dPU-MirKJO4ImNsDfw7ma4N6TAqaiuSMVJN-jYHjc0xGTmMJcTz/edit" target="_blank" rel="noopener">פתיחת דף הסקריפט</a> (בחשבון של מאי) ← בצד בוחרים <b>sinks_agent.gs</b> ← למעלה ברשימת הפונקציות בוחרים <b>sinkLink</b> ← <b>הפעלה</b> ← ביומן הביצוע שנפתח למטה מעתיקים את השורה שמתחילה ב-<span dir="ltr">https://script.google.com/macros/s/</span> ומדביקים כאן.</div>
+  <div class="row"><input type="url" id="link" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec?k=..." style="flex:1"><button class="pri" id="linkSave">שמירה</button></div>
+  <div class="small" id="linkMsg" role="status"></div>
+</section>
+
+<section class="card" id="pickCard" hidden>
+  <h2>1. לאיזה פרק?</h2>
+  <div class="row"><select id="rec" aria-label="הקלטה" style="flex:1"></select><select id="ep" aria-label="פרק" hidden></select><button id="reload" class="small" title="רענון הרשימה">רענון</button></div>
+  <div class="small mut" id="recMsg" role="status"></div>
+</section>
+
+<section class="card" id="recCard">
+  <h2 id="recH">1. הקלטה</h2>
+  <div class="small mut">הדף הזה לא מחובר לדסק: כל סינק יורד למחשב כקובץ WAV בתיקיית ההורדות, בשם שנותנים לו.</div>
+  <div class="tips small">
+    <div>לוחצים <b>הקלטה</b>, ובחלון שנפתח:</div>
+    <div>• <b>יוטיוב או כל אתר:</b> בוחרים "כרטיסיית Chrome" ← את הלשונית של הסרטון ← מסמנים "לשתף גם את האודיו של הכרטיסייה" ← שיתוף.</div>
+    <div>• <b>ספוטיפיי או כל תוכנה:</b> בוחרים "כל המסך" ← מסמנים "לשתף גם את האודיו של המערכת" ← שיתוף.</div>
+    <div>אחר כך מנגנים את הקטע, קצת לפני ועד קצת אחרי, ולוחצים <b>עצירה</b>. החיתוך המדויק בשלב הבא.</div>
+  </div>
+  <div class="row">
+    <button class="rec" id="recBtn">● הקלטה</button>
+    <button id="stopBtn" class="rec" hidden>■ עצירה</button>
+    <span class="timer tc" id="timer" hidden>0:00</span>
+    <div class="meter" id="meterBox" hidden><i id="meter"></i></div>
+  </div>
+  <div class="row small"><span class="mut">או קובץ שמע מהמחשב:</span><input type="file" id="file" accept="audio/*,video/*"></div>
+  <div class="small err" id="recErr" role="alert"></div>
+</section>
+
+<div id="takes"></div>
+<template id="takeTpl">
+<section class="card take">
+  <div class="row between"><h2 class="ttl"></h2><button class="small close" title="סגירת ההקלטה הזו (מה שנשמר נשאר בדסק)">סגירה</button></div>
+  <canvas class="wave" aria-label="צורת הגל. גוררים כדי לסמן את הסינק"></canvas>
+  <div class="row between small">
+    <span>מסומן: <span class="tc selTxt"></span></span>
+    <span class="row" style="gap:6px"><span class="mut">סמן <span class="tc posTxt"></span></span><label class="row mut" style="gap:4px">זום <input type="range" class="zoom" min="1" max="64" step="1" value="1" style="width:110px"></label></span>
+  </div>
+  <div class="tx" hidden>
+    <div class="row between small"><b>תמלול ההקלטה</b><span class="mut txMsg" role="status"></span></div>
+    <div class="txText" dir="auto"></div>
+  </div>
+  <div class="row">
+    <button class="play">▶ ניגון</button>
+    <span class="small mut">התחלה:</span><button data-nudge="s" data-d="-0.1">−0.1</button><button data-nudge="s" data-d="0.1">+0.1</button>
+    <span class="small mut">סוף:</span><button data-nudge="e" data-d="-0.1">−0.1</button><button data-nudge="e" data-d="0.1">+0.1</button>
+    <button class="small selAll">כל ההקלטה</button>
+  </div>
+  <div class="row"><input type="text" class="name" placeholder="שם הסינק, למשל: נתניהו על התקציב" maxlength="80"><button class="pri save">הורדה למחשב</button></div>
+  <div class="small saveMsg" role="status"></div>
+</section>
+</template>
+<details class="card small mut" id="howTo"><summary>איך חותכים (עכבר ומקשים)</summary>
+  <div>כל הקלטה נפתחת בחלון חיתוך משלה, והחדשה ביותר למעלה. אפשר להמשיך להקליט בזמן שהקודמות מתמללות, וגם לחתוך ולשמור בזמן הקלטה. המקשים פועלים על החלון שנגעת בו אחרון (המסומן במסגרת).</div>
+  <div>גוררים על הגל כדי לסמן קטע, ואז גוררים את הקטע כדי להזיז אותו או את קצותיו כדי לשנות את אורכו. לחיצה מזיזה את הסמן, והמשולש שמעליו גורר אותו. מקשים: <kbd>רווח</kbd> לניגון ולעצירה, ובקטע מסומן להשמעת הקטע. חיצים ימינה ושמאלה לתנועה, למעלה ולמטה לזום. <kbd>I</kbd> פעם אחת להתחלה ופעם שנייה לסוף (או <kbd>O</kbd> לסוף), <kbd>Enter</kbd> להורדה, <kbd>Esc</kbd> לביטול הסימון.</div>
+  <div>בתמלול, מה שבתוך הסימון מודגש, ולחיצה על מילה מזיזה אליה את הסמן. הזמנים של המילים משוערים, כדאי לסגור את החיתוך לפי השמיעה. מכל הקלטה אפשר לשמור כמה סינקים, אחד אחרי השני. סינק עד 2 דקות.</div>
+  <div>כשמקליטים את "כל המסך" עם קול המערכת, גם מה שמשמיעים כאן בזמן ההקלטה ייכנס להקלטה. בהקלטה של לשונית אחת זה לא קורה.</div>
+</details>
+
+<section class="card" id="listCard" hidden>
+  <div class="row between"><h2>הסינקים של הפרק</h2><span class="small mut" id="listN"></span></div>
+  <div id="list"><div class="small mut">עוד לא נבחר פרק.</div></div>
+  <div class="small mut">שינוי שם, שיבוץ בליינאפ ושליחה במייל או בוואטסאפ: בדסק, בליינאפ של הפרק.</div>
+</section>
+</main>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const MAX_SEC=120,MAX_REC=15*60;
+const st={link:'',cands:[],sinks:[],ctx:null,stream:null,proc:null,chunks:[],rate:48000,recAt:0,timer:0,buf:null,peaks:null,sel:null,drag:null,src:null,playAt:0,raf:0};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=t=>{t=Math.max(0,t);const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1)};
+const fmtS=t=>{t=Math.round(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+const fmtDate=d=>{try{return new Date(d+'T00:00').toLocaleDateString('he-IL',{weekday:'short',day:'numeric',month:'numeric'})}catch{return d}};
+
+// ---------- connection to the desk ----------
+function showSetup(on){$('#setup').hidden=!on}
+$('#setBtn').onclick=()=>{showSetup($('#setup').hidden);$('#link').value=st.link};
+$('#linkSave').onclick=async()=>{
+  const v=$('#link').value.trim();
+  if(!/^https:\/\/script\.google\.com\/.+\/exec\?k=\w+/.test(v)){$('#linkMsg').innerHTML='<span class="err">זה לא נראה כמו הקישור מהסקריפט. הוא מתחיל ב-https://script.google.com ונגמר ב-?k= ועוד אותיות.</span>';return}
+  st.link=v.replace(/&op=\w+/,'');localStorage.setItem('sinkLink',st.link);$('#linkMsg').textContent='בודק...';
+  if(await load()){$('#linkMsg').innerHTML='<span class="okc">מחובר.</span>';setTimeout(()=>showSetup(false),900)}else $('#linkMsg').innerHTML='<span class="err">'+esc($('#recMsg').textContent)+'</span>';
+};
+async function load(){
+  if(!st.link){showSetup(true);$('#recMsg').textContent='צריך לחבר את הדף לדסק פעם אחת.';return false}
+  $('#recMsg').textContent='טוען את ההקלטות מהדסק...';
+  try{
+    const r=await fetch(st.link+'&op=sinks',{cache:'no-store'});const j=await r.json();
+    if(!j.ok)throw new Error(j.msg||'הדסק לא ענה');
+    st.cands=j.cands||[];st.sinks=j.sinks||[];fillRecs();
+    $('#recMsg').textContent=st.cands.length?(j.at?'הרשימה מהדסק עודכנה '+new Date(j.at).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+'. הקלטה חדשה תופיע אחרי שפותחים את הדסק.':''):'אין הקלטות קרובות. כדאי לפתוח את הדסק, הוא שולח את הרשימה כשהוא נפתח.';
+    return true;
+  }catch(e){$('#recMsg').textContent='אין חיבור לדסק: '+(e.message||e)+'. כדאי לבדוק את הקישור (כפתור "חיבור לדסק").';return false}
+}
+function fillRecs(){
+  const keep=localStorage.getItem('sinkRec')||'';
+  $('#rec').innerHTML='<option value="">בחירת הקלטה...</option><option value="'+NONE+'">בלי הקלטה (משייכים אחר כך בדסק)</option>'+st.cands.map(r=>`<option value="${esc(r.id)}">${esc(fmtDate(r.date))} · ${esc(r.show)}${r.title&&r.title!==r.show?' · '+esc(r.title):''}</option>`).join('');
+  if(keep===NONE||st.cands.some(r=>r.id===keep))$('#rec').value=keep;
+  fillEps();
+}
+function fillEps(){
+  const r=cur();const eps=r?.episodes||[];
+  $('#ep').hidden=eps.length<2;
+  $('#ep').innerHTML=eps.map(e=>`<option value="${esc(e.id||e.n)}">${esc(e.label||('פרק '+e.n))}</option>`).join('');
+  const keep=localStorage.getItem('sinkEp')||'';if(eps.some(e=>String(e.id||e.n)===keep))$('#ep').value=keep;
+  paintList();
+}
+// A sink can be saved without a recording: it waits in the desk's "סינקים" tab until it is given one
+const NONE='__none__',isNone=()=>$('#rec').value===NONE;
+const cur=()=>st.cands.find(r=>r.id===$('#rec').value);
+const curEp=()=>{const r=cur();if(!r)return null;const v=$('#ep').value;return (r.episodes||[]).find(e=>String(e.id||e.n)===v)||(r.episodes||[])[0]||{id:'',n:1,label:''}};
+$('#rec').onchange=()=>{localStorage.setItem('sinkRec',$('#rec').value);fillEps()};
+$('#ep').onchange=()=>{localStorage.setItem('sinkEp',$('#ep').value);paintList()};
+$('#reload').onclick=load;
+function paintList(){
+  const r=cur(),e=curEp();
+  if(!r&&!isNone()){$('#list').innerHTML='<div class="small mut">עוד לא נבחר פרק.</div>';$('#listN').textContent='';return}
+  const l=r?st.sinks.filter(s=>s.recId===r.id&&(!e?.id||s.epId===e.id||(!s.epId&&String(s.epN)===String(e.n)))):st.sinks.filter(s=>!s.recId);
+  $('#listN').textContent=l.length?l.length+' סינקים':'';
+  $('#list').innerHTML=l.length?l.map(s=>`<div class="sink"><div class="row between"><b>${esc(s.name)}</b><span class="small mut tc">${fmtS(+s.dur||0)}</span></div>${s.text?`<div class="t">${esc(s.text)}</div>`:`<div class="small mut">${esc(s.state==='מוכן'?'':s.state)}</div>`}</div>`).join(''):`<div class="small mut">${r?'אין עדיין סינקים לפרק הזה.':'אין סינקים שמחכים לשיוך.'}</div>`;
+}
+
+// ---------- recording: tab or screen audio, kept as raw PCM so nothing is compressed ----------
+$('#recBtn').onclick=async()=>{
+  $('#recErr').textContent='';
+  let stream;
+  try{
+    stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},systemAudio:'include',selfBrowserSurface:'exclude'});
+  }catch(e){$('#recErr').textContent=e?.name==='NotAllowedError'?'ההקלטה בוטלה.':'אי אפשר להקליט כאן: '+(e.message||e)+'. צריך Chrome או Edge במחשב.';return}
+  const at=stream.getAudioTracks()[0];
+  if(!at){stream.getTracks().forEach(t=>t.stop());$('#recErr').textContent='לא הגיע קול. צריך לסמן בחלון השיתוף "לשתף גם את האודיו" ולנסות שוב.';return}
+  st.stream=stream;st.ctx=new AudioContext();st.rate=st.ctx.sampleRate;st.chunks=[[],[]];
+  const src=st.ctx.createMediaStreamSource(new MediaStream([at]));
+  const proc=st.ctx.createScriptProcessor(4096,2,2),mute=st.ctx.createGain();mute.gain.value=0;
+  proc.onaudioprocess=ev=>{
+    const b=ev.inputBuffer,L=b.getChannelData(0),R=b.numberOfChannels>1?b.getChannelData(1):L;
+    st.chunks[0].push(new Float32Array(L));st.chunks[1].push(new Float32Array(R));
+    let pk=0;for(let i=0;i<L.length;i+=16){const v=Math.abs(L[i]);if(v>pk)pk=v}
+    $('#meter').style.width=Math.min(100,Math.sqrt(pk)*100)+'%';$('#meter').style.background=pk>.97?'var(--bad)':'var(--ok)';
+  };
+  src.connect(proc);proc.connect(mute);mute.connect(st.ctx.destination);st.proc=proc;
+  at.onended=()=>stopRec();
+  st.recAt=Date.now();$('#recBtn').hidden=true;$('#stopBtn').hidden=false;$('#timer').hidden=false;$('#meterBox').hidden=false;
+  st.timer=setInterval(()=>{const s=(Date.now()-st.recAt)/1000;$('#timer').textContent=fmtS(s);if(s>MAX_REC)stopRec()},250);
+};
+$('#stopBtn').onclick=()=>stopRec();
+function stopRec(){
+  if(!st.stream)return;
+  clearInterval(st.timer);st.stream.getTracks().forEach(t=>t.stop());st.stream=null;
+  try{st.proc.disconnect()}catch{}
+  $('#recBtn').hidden=false;$('#stopBtn').hidden=true;$('#meterBox').hidden=true;
+  const n=st.chunks[0].reduce((a,c)=>a+c.length,0);
+  if(n<st.rate*0.3){$('#recErr').textContent='ההקלטה קצרה מדי או ריקה.';return}
+  const buf=st.ctx.createBuffer(2,n,st.rate);
+  for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);let o=0;for(const c of st.chunks[ch]){d.set(c,o);o+=c.length}}
+  st.chunks=[[],[]];
+  let pk=0;const d0=buf.getChannelData(0);for(let i=0;i<d0.length;i+=64)pk=Math.max(pk,Math.abs(d0[i]));
+  if(pk<0.001){$('#recErr').textContent='ההקלטה שקטה לגמרי. כנראה לא סומן "לשתף גם את האודיו", או שהסרטון לא התנגן.';}
+  try{st.ctx.close()}catch{}
+  new Take(buf,'');
+}
+$('#file').onchange=async()=>{
+  const f=$('#file').files[0];if(!f)return;$('#recErr').textContent='';
+  try{const buf=await actx().decodeAudioData(await f.arrayBuffer());const t=new Take(buf,f.name.slice(0,60));t.q('.name').value=f.name.replace(/\.\w+$/,'').slice(0,80)}
+  catch(e){$('#recErr').textContent='לא הצלחתי לקרוא את הקובץ: '+(e.message||e)}
+  $('#file').value='';
+};
+
+// ---------- takes: every recording or file opens its own trim card ----------
+// Recording goes on while earlier takes are transcribed, trimmed and saved; any number of takes stay open.
+// Same keys and mouse as the desk's trim player: space plays (a marked range plays alone), arrows move and zoom,
+// I opens and closes a range, O sets its end, Enter saves, Esc drops the range. The keys act on the card last touched.
+// Times here are not rounded: a sink needs tenths.
+const ZMAX=64,MINLEN=0.1,TX_CHUNK=120;
+const eds=[];let act=null,takeN=0,pctx=null;
+const actx=()=>pctx||(pctx=new AudioContext());
+class Take{
+  constructor(buf,label){
+    this.buf=buf;this.n=++takeN;this.sel={s:0,e:Math.min(buf.duration,MAX_SEC)};this.pos=0;this.z=1;this.v0=0;this.src=null;this.drag=null;this.words=[];this.spans=[];this.txJob=0;
+    const node=$('#takeTpl').content.firstElementChild.cloneNode(true),q=s=>node.querySelector(s);this.node=node;this.q=q;this.cv=q('canvas');
+    q('.ttl').textContent=`הקלטה ${this.n} · ${fmtS(buf.duration)}${label?' · '+label:''}`;
+    const W=4000,d=[...Array(buf.numberOfChannels)].map((_,c)=>buf.getChannelData(c)),step=Math.max(1,Math.floor(buf.length/W)),pk=new Float32Array(W);
+    for(let x=0;x<W;x++){let m=0;const a=x*step,b=Math.min(buf.length,a+step);for(const ch of d)for(let i=a;i<b;i+=2){const v=Math.abs(ch[i]);if(v>m)m=v}pk[x]=m}
+    this.peaks=pk;this.wire();
+    $('#takes').prepend(node);eds.push(this);this.activate();this.draw();this.transcript();
+    node.scrollIntoView({behavior:'smooth',block:'start'});document.activeElement?.blur();
+  }
+  get dur(){return this.buf.duration}
+  vlen(){return this.dur/this.z}
+  clamp(){this.v0=Math.max(0,Math.min(this.v0,this.dur-this.vlen()))}
+  nowT(){return this.src?Math.min(this.playEnd,this.playFrom+(actx().currentTime-this.playAt)):this.pos}
+  activate(){if(act===this)return;act=this;for(const e of eds)e.node.classList.toggle('act',e===this)}
+  wire(){
+    const q=this.q,cv=this.cv;
+    this.node.addEventListener('pointerdown',()=>this.activate(),true);
+    this.node.addEventListener('focusin',()=>this.activate());
+    // A control used with the mouse gives the keyboard back to the player; one reached with Tab keeps its focus
+    this.node.addEventListener('click',e=>{if(e.detail>0&&e.target.closest?.('button'))e.target.closest('button').blur()});
+    q('.zoom').oninput=e=>this.zoomTo(+e.target.value);q('.zoom').addEventListener('pointerup',e=>e.target.blur());
+    cv.addEventListener('wheel',ev=>{if(this.z===1)return;ev.preventDefault();this.v0+=(Math.abs(ev.deltaX)>Math.abs(ev.deltaY)?ev.deltaX:ev.deltaY)/cv.clientWidth*this.vlen();this.clamp();this.draw()},{passive:false});
+    cv.addEventListener('pointerdown',ev=>this.down(ev));
+    cv.addEventListener('pointermove',ev=>{const d=this.drag;if(!d){if(ev.pointerType!=='touch'){const m=this.hit(ev);cv.style.cursor=m==='move'?'grab':m==='new'?'crosshair':'ew-resize'}return}d.lx=ev.clientX;this.applyDrag()});
+    const end=ev=>this.endDrag(ev);cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+    this.node.querySelectorAll('[data-nudge]').forEach(b=>b.onclick=()=>this.nudge(b.dataset.nudge,+b.dataset.d));
+    q('.selAll').onclick=()=>{this.sel={s:0,e:this.dur};this.draw()};
+    q('.play').onclick=()=>this.space();
+    q('.save').onclick=()=>this.save();
+    q('.name').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();this.save()}});
+    q('.close').onclick=()=>this.close();
+    q('.txText').addEventListener('click',e=>{const sp=e.target.closest('span[data-i]');if(sp)this.seek(this.words[+sp.dataset.i].t)});
+  }
+  // The waveform runs left to right like every audio editor, also in this Hebrew page
+  draw(){
+    this.clamp();const cv=this.cv,r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
+    const g=cv.getContext('2d'),W=cv.width,H=cv.height,v0=this.v0,vl=this.vlen(),X=t=>(t-v0)/vl*W,s=this.sel,a=s?Math.min(s.s,s.e):0,b=s?Math.max(s.s,s.e):0,on=s&&b-a>0,dur=this.dur;
+    g.clearRect(0,0,W,H);
+    if(on){g.fillStyle='rgba(216,120,46,.18)';g.fillRect(X(a),0,X(b)-X(a),H)}
+    const pk=this.peaks,n=pk.length,top=12*dpr,mid=(H+top)/2,amp=(H-top)*.46;
+    for(let x=0;x<W;x++){const t=v0+x/W*vl,i0=Math.floor(t/dur*n),i1=Math.max(i0+1,Math.floor((v0+(x+1)/W*vl)/dur*n));let m=0;for(let i=i0;i<i1&&i<n;i++)if(pk[i]>m)m=pk[i];const v=Math.max(1,m*amp);g.fillStyle=on&&t>=a&&t<=b?'#5e544b':'#b8afa6';g.fillRect(x,mid-v,1,v*2)}
+    if(s){g.fillStyle='#d8782e';for(const t of on?[a,b]:[a])g.fillRect(X(t)-dpr,top,2*dpr,H-top)}
+    const h=X(this.nowT());g.fillStyle='#222';g.fillRect(h-dpr/2,top,dpr,H-top);g.beginPath();g.moveTo(h-6*dpr,0);g.lineTo(h+6*dpr,0);g.lineTo(h,top);g.closePath();g.fill();
+    this.markTx();const len=b-a;
+    this.q('.selTxt').innerHTML=!s?'אין סימון':!on?`התחלה ב-${fmt(a)}, ממתין לסוף (I או O)`:`${fmt(a)} – ${fmt(b)} · ${fmt(len)}${len>MAX_SEC?' <span class="err">(ארוך מ-2 דקות)</span>':''}`;
+    this.q('.posTxt').textContent=fmt(this.nowT());
+  }
+  // Keeps the playhead on screen when zoomed in
+  reveal(t){const vl=this.vlen();if(t<this.v0+vl*.02)this.v0=t-vl*.25;else if(t>this.v0+vl*.98)this.v0=t-vl*.75;this.clamp()}
+  seek(t){t=Math.max(0,Math.min(t,this.dur));const playing=!!this.src;this.stopPlay(true);this.pos=t;this.reveal(t);if(playing)this.startPlay(t,this.dur);else this.draw()}
+  step(){return Math.max(.05,this.vlen()*.02)}
+  zoomTo(z){z=Math.max(1,Math.min(ZMAX,z));if(z===this.z)return;const t=this.nowT();this.z=z;this.q('.zoom').value=z;this.v0=t-this.vlen()/2;this.clamp();this.draw()}
+  zoomKey(dir){const z=this.z;this.zoomTo(dir>0?Math.max(z+1,Math.round(z*1.25)):Math.min(z-1,Math.round(z/1.25)))}
+  // The mouse, as in the trim player: drag a new range, drag its edges, drag the range itself, drag the playhead; a click moves the playhead
+  tAt(x){const r=this.cv.getBoundingClientRect();return Math.min(this.dur,Math.max(0,this.v0+(x-r.left)/r.width*this.vlen()))}
+  xOf(t){const r=this.cv.getBoundingClientRect();return r.left+(t-this.v0)/this.vlen()*r.width}
+  hit(ev,touch){
+    const x=ev.clientX,s=this.sel,tol=touch?14:7,on=s&&Math.abs(s.e-s.s)>0,hx=this.xOf(this.nowT());
+    if(ev.offsetY<14&&Math.abs(x-hx)<=10)return 'head';
+    if(on){const da=Math.abs(x-this.xOf(s.s)),db=Math.abs(x-this.xOf(s.e));if(Math.min(da,db)<=tol)return da<db?'s':'e'}
+    if(Math.abs(x-hx)<=(touch?10:4))return 'head';
+    if(on&&x>this.xOf(s.s)&&x<this.xOf(s.e))return 'move';
+    return 'new';
+  }
+  down(ev){
+    if(ev.button!==0)return;ev.preventDefault();document.activeElement?.blur();try{this.cv.setPointerCapture(ev.pointerId)}catch{}
+    if(this.sel&&this.sel.e<this.sel.s)[this.sel.s,this.sel.e]=[this.sel.e,this.sel.s];
+    const mode=this.hit(ev,ev.pointerType==='touch'),d={mode,x0:ev.clientX,lx:ev.clientX,moved:false};
+    if(mode==='new')d.a=this.tAt(ev.clientX);
+    if(mode==='move'){d.off=this.tAt(ev.clientX)-this.sel.s;d.len=this.sel.e-this.sel.s}
+    if(mode==='head'){d.resume=!!this.src;this.stopPlay(true)}
+    this.drag=d;requestAnimationFrame(()=>this.edgeScroll());
+  }
+  applyDrag(){
+    const d=this.drag;if(!d)return;const x=d.lx,s=this.sel,dur=this.dur;
+    if(d.mode==='head'){d.moved=true;this.pos=this.tAt(x);this.draw();return}
+    if(d.mode==='s'||d.mode==='e'){const t=this.tAt(x);if(d.mode==='s')s.s=Math.max(0,Math.min(t,s.e-MINLEN));else s.e=Math.min(dur,Math.max(t,s.s+MINLEN));if(this.src&&this.playSel)this.playEnd=s.e;d.moved=true;this.draw();return}
+    if(!d.moved&&Math.abs(x-d.x0)<4)return;d.moved=true;
+    if(d.mode==='move'){const a=Math.max(0,Math.min(this.tAt(x)-d.off,dur-d.len));s.s=a;s.e=a+d.len;if(this.src&&this.playSel)this.playEnd=s.e;this.draw();return}
+    const t=this.tAt(x);this.sel={s:Math.min(d.a,t),e:Math.max(d.a,t)};this.draw();
+  }
+  // Holding the pointer near a side of a zoomed waveform keeps scrolling, so a drag can go past what is on screen
+  edgeScroll(){
+    const d=this.drag;if(!d)return;
+    if(d.moved&&this.z>1){const r=this.cv.getBoundingClientRect(),m=28,v=d.lx<r.left+m?d.lx-r.left-m:d.lx>r.right-m?d.lx-r.right+m:0;if(v){this.v0+=Math.max(-24,Math.min(24,v/2))/r.width*this.vlen();this.clamp();this.applyDrag();this.draw()}}
+    requestAnimationFrame(()=>this.edgeScroll());
+  }
+  endDrag(ev){
+    const d=this.drag;this.drag=null;if(!d)return;
+    if(ev.type==='pointerup'&&!d.moved&&(d.mode==='new'||d.mode==='move'))this.seek(this.tAt(ev.clientX));
+    if(d.resume)this.startPlay(this.pos,this.dur);
+  }
+  nudge(k,dv){
+    if(!this.sel)return;const s=this.sel;s[k]=Math.min(this.dur,Math.max(0,s[k]+dv));if(s.s>s.e)[s.s,s.e]=[s.e,s.s];
+    this.draw();if(s.e-s.s>=MINLEN)this.startPlay(k==='e'?Math.max(s.s,s.e-2):s.s,s.e,true);
+  }
+  stopPlay(keep){
+    if(this.src){if(!keep)this.pos=this.nowT();const s=this.src;this.src=null;try{s.stop()}catch{}}
+    cancelAnimationFrame(this.raf);this.q('.play').textContent='▶ ניגון';this.draw();
+  }
+  // One take plays at a time
+  startPlay(from,end,sel){
+    for(const e of eds)if(e!==this&&e.src)e.stopPlay();
+    this.stopPlay(true);const c=actx();c.resume();if(end-from<0.02)return;
+    const s=c.createBufferSource();s.buffer=this.buf;s.connect(c.destination);s.start(0,from);
+    this.src=s;this.playAt=c.currentTime;this.playFrom=from;this.playEnd=end;this.playSel=!!sel;this.q('.play').textContent='■ עצירה';
+    const tick=()=>{if(this.src!==s)return;const t=this.nowT();if(t>=this.playEnd){this.pos=this.playEnd;this.stopPlay(true);return}if(t<this.v0||t>this.v0+this.vlen())this.reveal(t);this.draw();this.raf=requestAnimationFrame(tick)};tick();
+  }
+  // With a range marked, space plays the range; a second press stops
+  space(){if(this.src){this.stopPlay();return}const s=this.sel;if(s&&s.e-s.s>=MINLEN)this.startPlay(s.s,s.e,true);else this.startPlay(this.pos>=this.dur-0.02?0:this.pos,this.dur)}
+  // I works in two presses: the first opens a range at the playhead, the second closes it. Pressed the other way round in time, the two points swap.
+  markKey(){const t=this.nowT(),s=this.sel;if(s&&s.e===s.s){if(Math.abs(t-s.s)<0.01)return;this.sel={s:Math.min(s.s,t),e:Math.max(s.s,t)}}else this.sel={s:t,e:t};this.draw()}
+  markEnd(){const t=this.nowT(),s=this.sel||{s:t,e:t};s.e=t;if(s.e<s.s)s.s=s.e;this.sel=s;if(this.src&&this.playSel)this.playEnd=s.e;this.draw()}
+  escape(){if(!this.sel)return false;this.sel=null;if(this.src&&this.playSel)this.playEnd=this.dur;this.draw();return true}
+  close(){this.stopPlay();this.txJob++;this.node.remove();eds.splice(eds.indexOf(this),1);if(act===this){act=null;if(eds.length)eds[eds.length-1].activate()}}
+
+  // The whole recording's transcript, two minutes at a time; Gemini gives every word the second it starts at.
+  // The words inside the marked range are bold, and the word playing now is highlighted.
+  async transcript(){
+    const job=++this.txJob,box=this.q('.tx'),msg=this.q('.txMsg');this.words=[];this.spans=[];this.q('.txText').innerHTML='';
+    if(!st.link){box.hidden=true;return}
+    box.hidden=false;msg.textContent='מתמלל...';
+    try{
+      const buf=this.buf,oc=new OfflineAudioContext(1,Math.ceil(buf.duration*16000),16000),src=oc.createBufferSource();src.buffer=buf;src.connect(oc.destination);src.start();
+      const pcm=(await oc.startRendering()).getChannelData(0),per=TX_CHUNK*16000,n=Math.ceil(pcm.length/per);
+      for(let i=0;i<n;i++){
+        if(job!==this.txJob)return;
+        if(n>1)msg.textContent=`מתמלל ${i+1} מתוך ${n}...`;
+        const body=JSON.stringify({mode:'words',tx:b64(wav([pcm.subarray(i*per,Math.min(pcm.length,(i+1)*per))],16000))});
+        let j=null;
+        for(let k=0;k<4;k++){
+          j=await (await fetch(st.link+'&op=sink',{method:'POST',body})).json();
+          if(j.ok||!j.retry)break;msg.textContent='Gemini עמוס, מנסה שוב בעוד 20 שניות...';await new Promise(r=>setTimeout(r,20000));if(job!==this.txJob)return;
+        }
+        if(!j.ok)throw new Error(j.msg||'התמלול נכשל');
+        this.words.push(...(j.words||[]).map(x=>({w:x.w,t:Math.min(buf.duration,x.t+i*TX_CHUNK),sp:x.sp})));this.paintTx();
+      }
+      msg.textContent=this.words.length?'':'לא נמצא דיבור בהקלטה.';
+    }catch(e){if(job===this.txJob)msg.textContent='התמלול לא הצליח: '+(e.message||e)}
+  }
+  paintTx(){
+    this.words.sort((a,b)=>a.t-b.t);const el=this.q('.txText');
+    el.innerHTML=this.words.map((x,i)=>`${x.sp&&i?'<br>':''}<span data-i="${i}">${esc(x.w)}</span>`).join(' ');
+    this.spans=[...el.children].filter(e=>e.tagName==='SPAN');this.markTx();
+  }
+  markTx(){
+    if(!this.spans.length)return;const s=this.sel,a=s?Math.min(s.s,s.e):0,b=s?Math.max(s.s,s.e):0,on=s&&b-a>0;
+    let now=-1;if(this.src){const t=this.nowT();for(let i=0;i<this.words.length&&this.words[i].t<=t;i++)now=i}
+    this.spans.forEach((el,i)=>{const t=this.words[i].t;el.classList.toggle('in',!!on&&t>=a-0.05&&t<b);el.classList.toggle('now',i===now)});
+  }
+
+  slice(){
+    const buf=this.buf,r=buf.sampleRate,a=Math.floor(this.sel.s*r),b=Math.floor(this.sel.e*r),fade=Math.floor(r*0.01);
+    const chs=[...Array(Math.min(2,buf.numberOfChannels))].map((_,c)=>{const d=buf.getChannelData(c).slice(a,b);for(let i=0;i<fade&&i<d.length;i++){const g=i/fade;d[i]*=g;d[d.length-1-i]*=g}return d});
+    if(chs.length===1)chs.push(chs[0]);
+    return chs;
+  }
+  async save(){
+    const q=this.q,msg=q('.saveMsg'),r=cur(),e=curEp(),nm=q('.name'),name=nm.value.trim(),btn=q('.save');
+    if(btn.disabled)return;
+    if(!st.link){showSetup(true);return}
+    if(!r&&!isNone()){msg.innerHTML='<span class="err">צריך לבחור הקלטה למעלה, או "בלי הקלטה".</span>';$('#rec').focus();return}
+    if(!name){msg.innerHTML='<span class="err">צריך שם לסינק.</span>';nm.focus();return}
+    if(!this.sel||this.sel.e-this.sel.s<MINLEN){msg.innerHTML='<span class="err">צריך לסמן את הסינק על הגל (גרירה, או I ואחר כך I או O).</span>';return}
+    const len=this.sel.e-this.sel.s;if(len>MAX_SEC){msg.innerHTML='<span class="err">הסינק ארוך מ-2 דקות. צריך לקצר את הסימון.</span>';return}
+    if(len<0.3){msg.innerHTML='<span class="err">הסימון קצר מדי.</span>';return}
+    this.stopPlay();btn.disabled=true;msg.textContent='שומר ומתמלל...';nm.value='';
+    try{
+      const chs=this.slice(),rate=this.buf.sampleRate;
+      const body={name,recId:r?.id||'',epId:e?.id||'',epN:r?e?.n||1:'',recLabel:r?[r.date,r.show,r.title&&r.title!==r.show?r.title:'',(r.episodes||[]).length>1?(e?.label||'פרק '+e?.n):''].filter(Boolean).join(' '):'',dur:len,wav:b64(wav(chs,rate)),tx:b64(await small(chs,rate))};
+      btn.disabled=false; // the next sink of this take can be marked and saved while this one uploads
+      const res=await fetch(st.link+'&op=sink',{method:'POST',body:JSON.stringify(body)});const j=await res.json();
+      if(!j.ok)throw new Error(j.msg||'השמירה נכשלה');
+      st.sinks.push({id:j.id,recId:r?.id||'',epId:e?.id||'',epN:r?e?.n||1:'',name,dur:len,state:j.state,text:j.text||''});paintList();
+      msg.innerHTML=`<span class="okc">"${esc(name)}" נשמר בדסק.</span> ${esc(j.state==='מוכן'?'':j.msg)}`;
+    }catch(x){msg.innerHTML='<span class="err">"'+esc(name)+'" לא נשמר: '+esc(x.message||x)+'</span>';if(!nm.value)nm.value=name}
+    finally{btn.disabled=false}
+  }
+}
+addEventListener('resize',()=>eds.forEach(e=>e.draw()));
+addEventListener('keydown',e=>{
+  const t=act;if(!t||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('input,select,textarea,button,a,[role=button],[contenteditable]'))return;
+  // Physical keys for the letters, so they work on a Hebrew keyboard too
+  const go=f=>{e.preventDefault();f()},once=f=>{e.preventDefault();if(!e.repeat)f()};
+  switch(e.code==='KeyI'||e.code==='KeyO'?e.code:e.key){
+    case ' ':once(()=>t.space());break;
+    case 'ArrowRight':go(()=>t.seek(t.nowT()+t.step()));break;
+    case 'ArrowLeft':go(()=>t.seek(t.nowT()-t.step()));break;
+    case 'ArrowUp':go(()=>t.zoomKey(1));break;
+    case 'ArrowDown':go(()=>t.zoomKey(-1));break;
+    case 'KeyI':once(()=>t.markKey());break;
+    case 'KeyO':once(()=>t.markEnd());break;
+    case 'Enter':once(()=>t.save());break;
+    case 'Escape':if(t.escape())e.preventDefault();break;
+  }
+});
+
+// ---------- saving ----------
+function wav(chs,rate){
+  const n=chs[0].length,c=chs.length,b=new ArrayBuffer(44+n*c*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*c*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,c,true);v.setUint32(24,rate,true);v.setUint32(28,rate*c*2,true);v.setUint16(32,c*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*c*2,true);
+  let o=44;for(let i=0;i<n;i++)for(let k=0;k<c;k++){const s=Math.max(-1,Math.min(1,chs[k][i]));v.setInt16(o,s<0?s*0x8000:s*0x7fff,true);o+=2}
+  return new Uint8Array(b);
+}
+function b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
+async function small(chs,rate){ // 16 kHz mono, just for the transcript
+  const n=chs[0].length,oc=new OfflineAudioContext(1,Math.ceil(n/rate*16000),16000),b=oc.createBuffer(2,n,rate);
+  b.copyToChannel(chs[0],0);b.copyToChannel(chs[1],1);const s=oc.createBufferSource();s.buffer=b;s.connect(oc.destination);s.start();
+  const out=await oc.startRendering();return wav([out.getChannelData(0)],16000);
+}
+
+// Download instead of the desk: the marked range as a WAV named after the sink
+let dlN=0;
+Take.prototype.save=function(){
+  const q=this.q,msg=q('.saveMsg'),nm=q('.name'),name=nm.value.trim()||('סינק '+(++dlN));
+  if(!this.sel||this.sel.e-this.sel.s<MINLEN){msg.innerHTML='<span class="err">צריך לסמן את הסינק על הגל (גרירה, או I ואחר כך I או O).</span>';return}
+  this.stopPlay();
+  const file=name.replace(/[\\/:*?"<>|]/g,'_').slice(0,80)+'.wav',a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([wav(this.slice(),this.buf.sampleRate)],{type:'audio/wav'}));a.download=file;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  msg.innerHTML=`<span class="okc">"${esc(file)}" ירד למחשב (תיקיית ההורדות).</span>`;nm.value='';
+};
+</script>
+</body>
+</html>
