@@ -442,7 +442,7 @@ $('#linkSave').onclick=async()=>{
   const v=$('#link').value.trim();
   if(!/^https:\/\/script\.google\.com\/.+\/exec\?k=\w+/.test(v)){$('#linkMsg').innerHTML='<span class="err">זה לא נראה כמו הקישור מהסקריפט. הוא מתחיל ב-https://script.google.com ונגמר ב-?k= ועוד אותיות.</span>';return}
   st.link=v.replace(/&op=\w+/,'');localStorage.setItem('sinkLink',st.link);$('#linkMsg').textContent='בודק...';
-  if(await load()){$('#linkMsg').innerHTML='<span class="okc">מחובר.</span>';setTimeout(()=>showSetup(false),900)}else $('#linkMsg').innerHTML='<span class="err">'+esc($('#recMsg').textContent)+'</span>';
+  if(await load()){$('#linkMsg').innerHTML='<span class="okc">מחובר.</span>';setTimeout(()=>showSetup(false),900);eds.forEach(t=>{if(!t.words.length)t.transcript()})}else $('#linkMsg').innerHTML='<span class="err">'+esc($('#recMsg').textContent)+'</span>';
 };
 async function load(){
   if(!st.link){showSetup(true);$('#recMsg').textContent='צריך לחבר את הדף לדסק פעם אחת.';return false}

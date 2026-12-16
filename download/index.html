@@ -46,10 +46,11 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;
 </head>
 <body>
 <main>
-<div class="row between"><h1>סינקים להורדה</h1><button id="setBtn" class="small" hidden>חיבור לדסק</button></div>
+<div class="row between"><h1>סינקים להורדה</h1><button id="setBtn" class="small">חיבור לתמלול</button></div>
 
 <section class="card" id="setup" hidden>
-  <h2>חיבור לדסק</h2>
+  <h2>חיבור לתמלול</h2>
+  <div class="small"><b>כאן החיבור משמש רק לתמלול. שום דבר לא נשמר בדסק.</b></div>
   <div class="small">מדביקים כאן את הקישור שהסקריפט בגוגל מדפיס. צריך לעשות את זה רק פעם אחת במחשב הזה.</div>
   <div class="small">איך מקבלים אותו: <a href="https://script.google.com/home/projects/1qQ3K6dPU-MirKJO4ImNsDfw7ma4N6TAqaiuSMVJN-jYHjc0xGTmMJcTz/edit" target="_blank" rel="noopener">פתיחת דף הסקריפט</a> (בחשבון של מאי) ← בצד בוחרים <b>sinks_agent.gs</b> ← למעלה ברשימת הפונקציות בוחרים <b>sinkLink</b> ← <b>הפעלה</b> ← ביומן הביצוע שנפתח למטה מעתיקים את השורה שמתחילה ב-<span dir="ltr">https://script.google.com/macros/s/</span> ומדביקים כאן.</div>
   <div class="row"><input type="url" id="link" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec?k=..." style="flex:1"><button class="pri" id="linkSave">שמירה</button></div>
@@ -64,7 +65,7 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;
 
 <section class="card" id="recCard">
   <h2 id="recH">1. הקלטה</h2>
-  <div class="small mut">הדף הזה לא מחובר לדסק: כל סינק יורד למחשב כקובץ MP3 בתיקיית ההורדות, בשם שנותנים לו.</div>
+  <div class="small mut">הדף הזה לא מחובר לדסק: כל סינק יורד למחשב כקובץ MP3 בתיקיית ההורדות, בשם שנותנים לו. התמלול עובר דרך הסקריפט של מאי: אם הוא לא מופיע, לוחצים "חיבור לתמלול" ומדביקים את אותו קישור של דף הדסק (במחשב שבו דף הדסק כבר מחובר, זה קורה לבד).</div>
   <div class="tips small">
     <div>לוחצים <b>הקלטה</b>, ובחלון שנפתח:</div>
     <div>• <b>יוטיוב או כל אתר:</b> בוחרים "כרטיסיית Chrome" ← את הלשונית של הסרטון ← מסמנים "לשתף גם את האודיו של הכרטיסייה" ← שיתוף.</div>
@@ -430,7 +431,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
 'use strict';
 const $=s=>document.querySelector(s);
 const MAX_SEC=120,MAX_REC=15*60;
-const st={link:'',cands:[],sinks:[],ctx:null,stream:null,proc:null,chunks:[],rate:48000,recAt:0,timer:0,buf:null,peaks:null,sel:null,drag:null,src:null,playAt:0,raf:0};
+const st={link:localStorage.getItem('sinkLink')||'',cands:[],sinks:[],ctx:null,stream:null,proc:null,chunks:[],rate:48000,recAt:0,timer:0,buf:null,peaks:null,sel:null,drag:null,src:null,playAt:0,raf:0};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=t=>{t=Math.max(0,t);const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1)};
 const fmtS=t=>{t=Math.round(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
@@ -443,7 +444,7 @@ $('#linkSave').onclick=async()=>{
   const v=$('#link').value.trim();
   if(!/^https:\/\/script\.google\.com\/.+\/exec\?k=\w+/.test(v)){$('#linkMsg').innerHTML='<span class="err">זה לא נראה כמו הקישור מהסקריפט. הוא מתחיל ב-https://script.google.com ונגמר ב-?k= ועוד אותיות.</span>';return}
   st.link=v.replace(/&op=\w+/,'');localStorage.setItem('sinkLink',st.link);$('#linkMsg').textContent='בודק...';
-  if(await load()){$('#linkMsg').innerHTML='<span class="okc">מחובר.</span>';setTimeout(()=>showSetup(false),900)}else $('#linkMsg').innerHTML='<span class="err">'+esc($('#recMsg').textContent)+'</span>';
+  if(await load()){$('#linkMsg').innerHTML='<span class="okc">מחובר.</span>';setTimeout(()=>showSetup(false),900);eds.forEach(t=>{if(!t.words.length)t.transcript()})}else $('#linkMsg').innerHTML='<span class="err">'+esc($('#recMsg').textContent)+'</span>';
 };
 async function load(){
   if(!st.link){showSetup(true);$('#recMsg').textContent='צריך לחבר את הדף לדסק פעם אחת.';return false}
