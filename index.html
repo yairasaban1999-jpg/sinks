@@ -39,6 +39,15 @@ canvas.wave{width:100%;height:150px;display:block;background:#faf8f6;border:1px 
 .txText span.in{font-weight:700;color:var(--ink)}
 .txText span.now{background:#ffe3c7}
 
+.segs{border:1px solid #cfe6d7;background:#f7fbf8;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:8px}
+.segList{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:30px}
+.seg{display:inline-flex;align-items:center;gap:6px;border:1px solid #a9d4b8;background:#e8f5ec;border-radius:999px;padding:2px 4px 2px 10px;font-size:13px;cursor:pointer}
+.seg:hover{border-color:#2e7d4f}.seg i{font-style:normal;background:#2e7d4f;color:#fff;border-radius:999px;min-width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.seg button{border:0;background:transparent;padding:2px 6px;border-radius:999px;font-size:13px;color:#555}.seg button:hover{background:#d3ecdc;color:#000}
+.segGap{color:#b05a2a;font-size:13px}
+.segs .tools{display:flex;flex-wrap:wrap;gap:6px}.segs .tools button{font-size:13px;padding:5px 10px}
+.segs .tools button kbd{margin-inline-start:4px}
+.txText span.cut{text-decoration:line-through;color:#bbb}.txText span.mk{background:#fde7d3;border-radius:3px}
 .take.act{outline:2px solid #e9b98f;outline-offset:-1px}
 .take h2{font-size:16px}
 kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;background:#fff}
@@ -93,6 +102,17 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;
     <div class="row between small"><b>תמלול ההקלטה</b><span class="mut txMsg" role="status"></span></div>
     <div class="txText" dir="auto"></div>
   </div>
+  <div class="segs">
+    <div class="row between small"><b>חלקי הסינק</b><span class="segTot mut"></span></div>
+    <div class="segList"></div>
+    <div class="tools">
+      <button class="addSeg" title="מוסיף את הקטע המסומן כחלק של הסינק">+ הוספת המסומן<kbd>A</kbd></button>
+      <button class="cutSeg" title="מוציא את הקטע המסומן מתוך החלקים">✂ הוצאת המסומן<kbd>X</kbd></button>
+      <button class="playJoin" title="משמיע את כל החלקים ברצף, כמו שיישמרו">▶ השמעת התוצאה<kbd>P</kbd></button>
+      <button class="undoSeg" disabled>↶ ביטול<kbd>⌘Z</kbd></button>
+      <button class="clrSeg">ניקוי החלקים</button>
+    </div>
+  </div>
   <div class="row">
     <button class="play">▶ ניגון</button>
     <span class="small mut">התחלה:</span><button data-nudge="s" data-d="-0.1">−0.1</button><button data-nudge="s" data-d="0.1">+0.1</button>
@@ -106,6 +126,7 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;
 <details class="card small mut" id="howTo"><summary>איך חותכים (עכבר ומקשים)</summary>
   <div>כל הקלטה נפתחת בחלון חיתוך משלה, והחדשה ביותר למעלה. אפשר להמשיך להקליט בזמן שהקודמות מתמללות, וגם לחתוך ולשמור בזמן הקלטה. המקשים פועלים על החלון שנגעת בו אחרון (המסומן במסגרת).</div>
   <div>גוררים על הגל כדי לסמן קטע, ואז גוררים את הקטע כדי להזיז אותו או את קצותיו כדי לשנות את אורכו. לחיצה מזיזה את הסמן, והמשולש שמעליו גורר אותו. מקשים: <kbd>רווח</kbd> לניגון ולעצירה, ובקטע מסומן להשמעת הקטע. חיצים ימינה ושמאלה לתנועה, למעלה ולמטה לזום. <kbd>I</kbd> פעם אחת להתחלה ופעם שנייה לסוף (או <kbd>O</kbd> לסוף), <kbd>Enter</kbd> לשמירה לדסק, <kbd>Esc</kbd> לביטול הסימון.</div>
+  <div><b>כמה קטעים לסינק אחד:</b> מסמנים קטע ולוחצים <kbd>A</kbd> (הוספה), וכך כל קטע נוסף. כדי להוציא משהו מהאמצע: מסמנים אותו בתוך חלק ולוחצים <kbd>X</kbd> (או Delete). <kbd>P</kbd> משמיע את התוצאה המחוברת, <kbd>⌘Z</kbd> מבטל. בתמלול: המילים שנכנסות מודגשות, המילים שיוצאות מחוקות בקו, ואפשר לסמן מילים בעכבר כדי לסמן אותן על הגל. בשמירה כל החלקים מתחברים לקובץ אחד.</div>
   <div>בתמלול, מה שבתוך הסימון מודגש, ולחיצה על מילה מזיזה אליה את הסמן. הזמנים של המילים משוערים, כדאי לסגור את החיתוך לפי השמיעה. מכל הקלטה אפשר לשמור כמה סינקים, אחד אחרי השני. סינק עד 2 דקות.</div>
   <div>כשמקליטים את "כל המסך" עם קול המערכת, גם מה שמשמיעים כאן בזמן ההקלטה ייכנס להקלטה. בהקלטה של לשונית אחת זה לא קורה.</div>
 </details>
@@ -539,19 +560,21 @@ const eds=[];let act=null,takeN=0,pctx=null;
 const actx=()=>pctx||(pctx=new AudioContext());
 class Take{
   constructor(buf,label){
-    this.buf=buf;this.n=++takeN;this.sel={s:0,e:Math.min(buf.duration,MAX_SEC)};this.pos=0;this.z=1;this.v0=0;this.src=null;this.drag=null;this.words=[];this.spans=[];this.txJob=0;
+    this.buf=buf;this.n=++takeN;this.sel={s:0,e:Math.min(buf.duration,MAX_SEC)};this.pos=0;this.z=1;this.v0=0;this.src=null;this.drag=null;this.words=[];this.spans=[];this.txJob=0;this.segs=[];this.undo=[];this.join=null;
     const node=$('#takeTpl').content.firstElementChild.cloneNode(true),q=s=>node.querySelector(s);this.node=node;this.q=q;this.cv=q('canvas');
     q('.ttl').textContent=`הקלטה ${this.n} · ${fmtS(buf.duration)}${label?' · '+label:''}`;
     const W=4000,d=[...Array(buf.numberOfChannels)].map((_,c)=>buf.getChannelData(c)),step=Math.max(1,Math.floor(buf.length/W)),pk=new Float32Array(W);
     for(let x=0;x<W;x++){let m=0;const a=x*step,b=Math.min(buf.length,a+step);for(const ch of d)for(let i=a;i<b;i+=2){const v=Math.abs(ch[i]);if(v>m)m=v}pk[x]=m}
-    this.peaks=pk;this.wire();
+    this.peaks=pk;this.wire();this.paintSegs();
     $('#takes').prepend(node);eds.push(this);this.activate();this.draw();this.transcript();
     node.scrollIntoView({behavior:'smooth',block:'start'});document.activeElement?.blur();
   }
   get dur(){return this.buf.duration}
   vlen(){return this.dur/this.z}
   clamp(){this.v0=Math.max(0,Math.min(this.v0,this.dur-this.vlen()))}
-  nowT(){return this.src?Math.min(this.playEnd,this.playFrom+(actx().currentTime-this.playAt)):this.pos}
+  nowT(){
+    if(this.src&&this.join){const J=this.join,t=Math.min(J.len,actx().currentTime-this.playAt);let k=J.starts.length-1;while(k>0&&J.starts[k]>t)k--;return Math.min(J.segs[k].e,J.segs[k].s+t-J.starts[k])}
+    return this.src?Math.min(this.playEnd,this.playFrom+(actx().currentTime-this.playAt)):this.pos}
   activate(){if(act===this)return;act=this;for(const e of eds)e.node.classList.toggle('act',e===this)}
   wire(){
     const q=this.q,cv=this.cv;
@@ -570,6 +593,22 @@ class Take{
     q('.save').onclick=()=>this.save();
     q('.name').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();this.save()}});
     q('.close').onclick=()=>this.close();
+    q('.addSeg').onclick=()=>this.addSeg();q('.cutSeg').onclick=()=>this.cutSeg();q('.playJoin').onclick=()=>this.playJoin();
+    q('.undoSeg').onclick=()=>this.undoSeg();q('.clrSeg').onclick=()=>{if(this.segs.length){this.pushUndo();this.segs=[];this.paintSegs()}};
+    q('.segList').addEventListener('click',e=>{
+      const c=e.target.closest('[data-seg]');if(!c)return;const k=+c.dataset.seg,g=this.segs[k];
+      if(e.target.closest('.rm')){this.pushUndo();this.segs.splice(k,1);this.paintSegs();return}
+      if(e.target.closest('.pl')){this.startPlay(g.s,g.e,true);return}
+      this.sel={s:g.s,e:g.e};this.pos=g.s;this.reveal(g.s);this.draw();
+    });
+    // Selecting words in the transcript marks them on the waveform: from the first word to where the word after the last one starts
+    q('.txText').addEventListener('mouseup',()=>{
+      const r=getSelection();if(!r||r.isCollapsed||!this.words.length)return;
+      const sp=n=>(n&&(n.nodeType===1?n:n.parentElement))?.closest?.('span[data-i]'),A=sp(r.anchorNode),B=sp(r.focusNode);if(!A||!B)return;
+      let i=+A.dataset.i,j=+B.dataset.i;if(i>j)[i,j]=[j,i];
+      const s0=Math.max(0,this.words[i].t-0.05),nx=this.words[j+1],e0=nx?nx.t-0.02:Math.min(this.dur,this.words[j].t+0.8);
+      this.sel={s:s0,e:Math.max(s0+MINLEN,e0)};this.pos=s0;this.reveal(s0);r.removeAllRanges();this.activate();this.draw();
+    });
     q('.txText').addEventListener('click',e=>{const sp=e.target.closest('span[data-i]');if(sp)this.seek(this.words[+sp.dataset.i].t)});
   }
   // The waveform runs left to right like every audio editor, also in this Hebrew page
@@ -577,9 +616,15 @@ class Take{
     this.clamp();const cv=this.cv,r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
     const g=cv.getContext('2d'),W=cv.width,H=cv.height,v0=this.v0,vl=this.vlen(),X=t=>(t-v0)/vl*W,s=this.sel,a=s?Math.min(s.s,s.e):0,b=s?Math.max(s.s,s.e):0,on=s&&b-a>0,dur=this.dur;
     g.clearRect(0,0,W,H);
-    if(on){g.fillStyle='rgba(216,120,46,.18)';g.fillRect(X(a),0,X(b)-X(a),H)}
-    const pk=this.peaks,n=pk.length,top=12*dpr,mid=(H+top)/2,amp=(H-top)*.46;
-    for(let x=0;x<W;x++){const t=v0+x/W*vl,i0=Math.floor(t/dur*n),i1=Math.max(i0+1,Math.floor((v0+(x+1)/W*vl)/dur*n));let m=0;for(let i=i0;i<i1&&i<n;i++)if(pk[i]>m)m=pk[i];const v=Math.max(1,m*amp);g.fillStyle=on&&t>=a&&t<=b?'#5e544b':'#b8afa6';g.fillRect(x,mid-v,1,v*2)}
+    const sg=this.segs,inSeg=t=>sg.some(q=>t>=q.s&&t<=q.e),top=12*dpr;
+    // The parts kept for the sink: green, numbered; the gaps between them (what will be cut out) hatched
+    for(let k=0;k<sg.length;k++){const q=sg[k];g.fillStyle='rgba(46,125,79,.15)';g.fillRect(X(q.s),top,X(q.e)-X(q.s),H-top);g.fillStyle='#2e7d4f';g.fillRect(X(q.s),top,Math.max(1,X(q.e)-X(q.s)),3*dpr)}
+    if(sg.length>1){g.strokeStyle='rgba(176,90,42,.35)';g.lineWidth=dpr;for(let k=0;k<sg.length-1;k++){const x0=X(sg[k].e),x1=X(sg[k+1].s);g.save();g.beginPath();g.rect(x0,top,x1-x0,H-top);g.clip();for(let x=x0-H;x<x1;x+=8*dpr){g.beginPath();g.moveTo(x,H);g.lineTo(x+H-top,top);g.stroke()}g.restore()}}
+    if(on){g.fillStyle='rgba(216,120,46,.2)';g.fillRect(X(a),0,X(b)-X(a),H)}
+    const pk=this.peaks,n=pk.length,mid=(H+top)/2,amp=(H-top)*.46;
+    for(let x=0;x<W;x++){const t=v0+x/W*vl,i0=Math.floor(t/dur*n),i1=Math.max(i0+1,Math.floor((v0+(x+1)/W*vl)/dur*n));let m=0;for(let i=i0;i<i1&&i<n;i++)if(pk[i]>m)m=pk[i];const v=Math.max(1,m*amp);g.fillStyle=on&&t>=a&&t<=b?'#5e544b':inSeg(t)?'#3f6e52':'#b8afa6';g.fillRect(x,mid-v,1,v*2)}
+    g.font=`600 ${11*dpr}px -apple-system,Arial`;g.textBaseline='top';
+    for(let k=0;k<sg.length;k++){const x=X(sg[k].s)+3*dpr;if(x>-20*dpr&&x<W){const lb=String(k+1),w=g.measureText(lb).width+8*dpr;g.fillStyle='#2e7d4f';g.fillRect(x,top+5*dpr,w,15*dpr);g.fillStyle='#fff';g.fillText(lb,x+4*dpr,top+7*dpr)}}
     if(s){g.fillStyle='#d8782e';for(const t of on?[a,b]:[a])g.fillRect(X(t)-dpr,top,2*dpr,H-top)}
     const h=X(this.nowT());g.fillStyle='#222';g.fillRect(h-dpr/2,top,dpr,H-top);g.beginPath();g.moveTo(h-6*dpr,0);g.lineTo(h+6*dpr,0);g.lineTo(h,top);g.closePath();g.fill();
     this.markTx();const len=b-a;
@@ -637,7 +682,7 @@ class Take{
   }
   stopPlay(keep){
     if(this.src){if(!keep)this.pos=this.nowT();const s=this.src;this.src=null;try{s.stop()}catch{}}
-    cancelAnimationFrame(this.raf);this.q('.play').textContent='▶ ניגון';this.draw();
+    this.join=null;cancelAnimationFrame(this.raf);this.q('.play').textContent='▶ ניגון';const pj=this.q('.playJoin');if(pj)pj.firstChild.textContent='▶ השמעת התוצאה';this.draw();
   }
   // One take plays at a time
   startPlay(from,end,sel){
@@ -687,14 +732,66 @@ class Take{
   markTx(){
     if(!this.spans.length)return;const s=this.sel,a=s?Math.min(s.s,s.e):0,b=s?Math.max(s.s,s.e):0,on=s&&b-a>0;
     let now=-1;if(this.src){const t=this.nowT();for(let i=0;i<this.words.length&&this.words[i].t<=t;i++)now=i}
-    this.spans.forEach((el,i)=>{const t=this.words[i].t;el.classList.toggle('in',!!on&&t>=a-0.05&&t<b);el.classList.toggle('now',i===now)});
+    // With parts: words inside the parts are bold, words in the gaps between them are struck out, the marked range is tinted.
+    // Without parts the marked range is what will be saved, so it is bold.
+    const sg=this.segs,inS=t=>sg.some(q=>t>=q.s-0.05&&t<q.e),lo=sg.length?sg[0].s:0,hi=sg.length?sg[sg.length-1].e:0;
+    this.spans.forEach((el,i)=>{const t=this.words[i].t,m=!!on&&t>=a-0.05&&t<b;
+      el.classList.toggle('in',sg.length?inS(t):m);el.classList.toggle('cut',sg.length>0&&!inS(t)&&t>lo&&t<hi);el.classList.toggle('mk',sg.length>0&&m);el.classList.toggle('now',i===now)});
   }
 
-  slice(){
-    const buf=this.buf,r=buf.sampleRate,a=Math.floor(this.sel.s*r),b=Math.floor(this.sel.e*r),fade=Math.floor(r*0.01);
+  // ---- parts: several ranges of one take, joined into one sink ----
+  // A adds the marked range as a part (overlapping parts merge), X cuts the marked range out of the parts (a cut in the
+  // middle of a part splits it in two), P plays the joined result, Cmd/Ctrl+Z undoes. Parts always play in time order.
+  pushUndo(){this.undo.push(JSON.stringify(this.segs));if(this.undo.length>50)this.undo.shift();this.q('.undoSeg').disabled=false}
+  undoSeg(){if(!this.undo.length)return;this.segs=JSON.parse(this.undo.pop());this.q('.undoSeg').disabled=!this.undo.length;this.paintSegs()}
+  norm(){const l=this.segs.filter(q=>q.e-q.s>=MINLEN/2).sort((x,y)=>x.s-y.s),o=[];for(const q of l){const p=o[o.length-1];if(p&&q.s<=p.e+0.005)p.e=Math.max(p.e,q.e);else o.push({s:q.s,e:q.e})}this.segs=o}
+  selRange(){const s=this.sel;if(!s)return null;const a=Math.min(s.s,s.e),b=Math.max(s.s,s.e);return b-a>=MINLEN?{s:a,e:b}:null}
+  flash(t){const m=this.q('.saveMsg');m.innerHTML=t;clearTimeout(this.flT);this.flT=setTimeout(()=>{if(m.innerHTML===t)m.innerHTML=''},4000)}
+  addSeg(){
+    const r=this.selRange();if(!r){this.flash('<span class="err">קודם מסמנים קטע על הגל או בתמלול, ואז A.</span>');return}
+    this.pushUndo();this.segs.push(r);this.norm();this.sel=null;this.paintSegs();
+  }
+  cutSeg(){
+    const r=this.selRange();if(!r){this.flash('<span class="err">מסמנים את מה שצריך להוציא, ואז X.</span>');return}
+    if(!this.segs.length){this.flash('<span class="err">קודם מוסיפים את הקטע כולו כחלק (A), ואז מסמנים בתוכו מה להוציא ולוחצים X.</span>');return}
+    if(!this.segs.some(q=>q.e>r.s&&q.s<r.e)){this.flash('<span class="err">הקטע המסומן לא נמצא בתוך אף חלק.</span>');return}
+    this.pushUndo();const o=[];for(const q of this.segs){if(q.e<=r.s||q.s>=r.e){o.push(q);continue}if(q.s<r.s)o.push({s:q.s,e:r.s});if(q.e>r.e)o.push({s:r.e,e:q.e})}
+    this.segs=o;this.norm();this.sel=null;this.paintSegs();
+  }
+  total(){return this.segs.reduce((x,q)=>x+q.e-q.s,0)}
+  paintSegs(){
+    const sg=this.segs,el=this.q('.segList'),tot=this.total();
+    el.innerHTML=sg.length?sg.map((q,k)=>`${k?'<span class="segGap" title="מה שבין החלקים לא ייכנס">✂</span>':''}<span class="seg" data-seg="${k}" title="לחיצה מסמנת את החלק על הגל"><i>${k+1}</i><span class="tc">${fmt(q.s)}–${fmt(q.e)}</span><span class="mut tc">${fmt(q.e-q.s)}</span><button class="pl" title="השמעת החלק">▶</button><button class="rm" title="הסרת החלק">✕</button></span>`).join('')
+      :'<span class="small mut">בלי חלקים נשמר הקטע המסומן כמו שהוא. כדי לחבר כמה קטעים או להוציא משהו מהאמצע: מסמנים קטע ולוחצים <kbd>A</kbd>, ואז את הבא ושוב <kbd>A</kbd>. כדי להוציא חלק מתוך קטע: מסמנים אותו ולוחצים <kbd>X</kbd>. בשמירה כל החלקים מתחברים לקובץ אחד, לפי הסדר.</span>';
+    this.q('.segTot').innerHTML=sg.length?`${sg.length===1?'חלק אחד':sg.length+' חלקים'} · יחד <b class="tc">${fmt(tot)}</b>${tot>MAX_SEC?' <span class="err">(ארוך מ-2 דקות)</span>':''}`:'';
+    this.q('.playJoin').disabled=!sg.length;this.q('.clrSeg').disabled=!sg.length;
+    this.draw();
+  }
+  // The audio of one range, with 10 ms fades so a join never clicks
+  part(s0,e0){
+    const buf=this.buf,r=buf.sampleRate,a=Math.floor(s0*r),b=Math.floor(e0*r),fade=Math.floor(r*0.01);
     const chs=[...Array(Math.min(2,buf.numberOfChannels))].map((_,c)=>{const d=buf.getChannelData(c).slice(a,b);for(let i=0;i<fade&&i<d.length;i++){const g=i/fade;d[i]*=g;d[d.length-1-i]*=g}return d});
     if(chs.length===1)chs.push(chs[0]);
     return chs;
+  }
+  // What gets saved: the parts joined in order, or, with no parts, the marked range
+  ranges(){return this.segs.length?this.segs.map(q=>({s:q.s,e:q.e})):(this.selRange()?[this.selRange()]:[])}
+  clip(){
+    const rs=this.ranges(),ps=rs.map(q=>this.part(q.s,q.e)),n=ps.reduce((x,p)=>x+p[0].length,0),out=[new Float32Array(n),new Float32Array(n)];
+    let o=0;for(const p of ps){out[0].set(p[0],o);out[1].set(p[1],o);o+=p[0].length}return out;
+  }
+  slice(){return this.clip()}
+  // P: the joined result plays through, and the playhead follows it across the parts on the waveform
+  playJoin(){
+    if(this.src&&this.join){this.stopPlay();return}
+    if(!this.segs.length){this.flash('<span class="err">אין עדיין חלקים. מסמנים קטע ולוחצים A.</span>');return}
+    for(const e of eds)if(e.src)e.stopPlay();this.stopPlay(true);
+    const c=actx();c.resume();const chs=this.clip(),b=c.createBuffer(2,chs[0].length,this.buf.sampleRate);b.copyToChannel(chs[0],0);b.copyToChannel(chs[1],1);
+    const s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start();
+    const starts=[];let acc=0;for(const q of this.segs){starts.push(acc);acc+=q.e-q.s}
+    this.join={segs:this.segs.map(q=>({...q})),starts,len:acc};this.src=s;this.playAt=c.currentTime;this.playSel=false;
+    this.q('.playJoin').firstChild.textContent='■ עצירת התוצאה';this.q('.play').textContent='■ עצירה';
+    const tick=()=>{if(this.src!==s)return;const t=c.currentTime-this.playAt;if(t>=acc){this.stopPlay(true);return}const p=this.nowT();if(p<this.v0||p>this.v0+this.vlen())this.reveal(p);this.draw();this.raf=requestAnimationFrame(tick)};tick();
   }
   async save(){
     const q=this.q,msg=q('.saveMsg'),r=cur(),e=curEp(),nm=q('.name'),name=nm.value.trim(),btn=q('.save');
@@ -702,12 +799,12 @@ class Take{
     if(!st.link){showSetup(true);return}
     if(!r&&!isNone()){msg.innerHTML='<span class="err">צריך לבחור הקלטה למעלה, או "בלי הקלטה".</span>';$('#rec').focus();return}
     if(!name){msg.innerHTML='<span class="err">צריך שם לסינק.</span>';nm.focus();return}
-    if(!this.sel||this.sel.e-this.sel.s<MINLEN){msg.innerHTML='<span class="err">צריך לסמן את הסינק על הגל (גרירה, או I ואחר כך I או O).</span>';return}
-    const len=this.sel.e-this.sel.s;if(len>MAX_SEC){msg.innerHTML='<span class="err">הסינק ארוך מ-2 דקות. צריך לקצר את הסימון.</span>';return}
+    if(!this.ranges().length){msg.innerHTML='<span class="err">צריך לסמן את הסינק על הגל או בתמלול (גרירה, או I ואחר כך I או O), או להוסיף חלקים עם A.</span>';return}
+    const len=this.ranges().reduce((x,q)=>x+q.e-q.s,0);if(len>MAX_SEC){msg.innerHTML='<span class="err">הסינק ארוך מ-2 דקות. צריך לקצר.</span>';return}
     if(len<0.3){msg.innerHTML='<span class="err">הסימון קצר מדי.</span>';return}
     this.stopPlay();btn.disabled=true;msg.textContent='שומר ומתמלל...';nm.value='';
     try{
-      const chs=this.slice(),rate=this.buf.sampleRate;
+      const chs=this.clip(),rate=this.buf.sampleRate;
       const body={name,recId:r?.id||'',epId:e?.id||'',epN:r?e?.n||1:'',recLabel:r?[r.date,r.show,r.title&&r.title!==r.show?r.title:'',(r.episodes||[]).length>1?(e?.label||'פרק '+e?.n):''].filter(Boolean).join(' '):'',dur:len,mp3:b64(await mp3(chs,rate)),tx:b64(await small(chs,rate))};
       btn.disabled=false; // the next sink of this take can be marked and saved while this one uploads
       const res=await fetch(st.link+'&op=sink',{method:'POST',body:JSON.stringify(body)});const j=await res.json();
@@ -720,10 +817,12 @@ class Take{
 }
 addEventListener('resize',()=>eds.forEach(e=>e.draw()));
 addEventListener('keydown',e=>{
-  const t=act;if(!t||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('input,select,textarea,button,a,[role=button],[contenteditable]'))return;
+  const t=act;if(!t||e.target.closest?.('input,select,textarea,button,a,[role=button],[contenteditable]'))return;
+  if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.code==='KeyZ'&&t.undo.length){e.preventDefault();t.undoSeg();return}
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
   // Physical keys for the letters, so they work on a Hebrew keyboard too
   const go=f=>{e.preventDefault();f()},once=f=>{e.preventDefault();if(!e.repeat)f()};
-  switch(e.code==='KeyI'||e.code==='KeyO'?e.code:e.key){
+  switch(/^Key[IOAXP]$/.test(e.code)?e.code:e.key){
     case ' ':once(()=>t.space());break;
     case 'ArrowRight':go(()=>t.seek(t.nowT()+t.step()));break;
     case 'ArrowLeft':go(()=>t.seek(t.nowT()-t.step()));break;
@@ -731,6 +830,9 @@ addEventListener('keydown',e=>{
     case 'ArrowDown':go(()=>t.zoomKey(-1));break;
     case 'KeyI':once(()=>t.markKey());break;
     case 'KeyO':once(()=>t.markEnd());break;
+    case 'KeyA':once(()=>t.addSeg());break;
+    case 'KeyX':case 'Delete':case 'Backspace':once(()=>t.cutSeg());break;
+    case 'KeyP':once(()=>t.playJoin());break;
     case 'Enter':once(()=>t.save());break;
     case 'Escape':if(t.escape())e.preventDefault();break;
   }
