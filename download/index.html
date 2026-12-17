@@ -121,6 +121,7 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;
     <span class="small mut">סוף:</span><button data-nudge="e" data-d="-0.1">−0.1</button><button data-nudge="e" data-d="0.1">+0.1</button>
     <button class="small selAll">כל ההקלטה</button>
   </div>
+  <div class="row small dest" hidden><span class="mut">נשמר אל:</span><b class="destTxt"></b><button class="small useTop" hidden>להחליף לפרק שנבחר למעלה</button></div>
   <div class="row"><input type="text" class="name" placeholder="שם הסינק, למשל: נתניהו על התקציב" maxlength="80"><button class="pri save">הורדה למחשב</button></div>
   <div class="small saveMsg" role="status"></div>
 </section>
@@ -489,14 +490,17 @@ function fillEps(){
   $('#ep').hidden=eps.length<2;
   $('#ep').innerHTML=eps.map(e=>`<option value="${esc(e.id||e.n)}">${esc(e.label||('פרק '+e.n))}</option>`).join('');
   const keep=localStorage.getItem('sinkEp')||'';if(eps.some(e=>String(e.id||e.n)===keep))$('#ep').value=keep;
-  paintList();
+  paintList();eds.forEach(t=>t.paintDest());
 }
 // A sink can be saved without a recording: it waits in the desk's "סינקים" tab until it is given one
 const NONE='__none__',isNone=()=>$('#rec').value===NONE;
 const cur=()=>st.cands.find(r=>r.id===$('#rec').value);
 const curEp=()=>{const r=cur();if(!r)return null;const v=$('#ep').value;return (r.episodes||[]).find(e=>String(e.id||e.n)===v)||(r.episodes||[])[0]||{id:'',n:1,label:''}};
 $('#rec').onchange=()=>{localStorage.setItem('sinkRec',$('#rec').value);fillEps()};
-$('#ep').onchange=()=>{localStorage.setItem('sinkEp',$('#ep').value);paintList()};
+$('#ep').onchange=()=>{localStorage.setItem('sinkEp',$('#ep').value);paintList();eds.forEach(t=>t.paintDest())};
+// Every take keeps the episode that was chosen when it opened; the card says where it will be saved
+const epOf=(r,v)=>r?(r.episodes||[]).find(e=>String(e.id||e.n)===v)||(r.episodes||[])[0]||{id:'',n:1,label:''}:null;
+const destName=(rv,ev)=>{if(rv===NONE)return 'בלי הקלטה (משייכים אחר כך בדסק)';const r=st.cands.find(x=>x.id===rv);if(!r)return '';const e=epOf(r,ev);return [fmtDate(r.date),r.show,r.title&&r.title!==r.show?r.title:'',(r.episodes||[]).length>1?(e?.label||'פרק '+e?.n):''].filter(Boolean).join(' · ')};
 $('#reload').onclick=load;
 function paintList(){
   const r=cur(),e=curEp();
@@ -530,6 +534,8 @@ $('#recBtn').onclick=async()=>{
   st.timer=setInterval(()=>{const s=(Date.now()-st.recAt)/1000;$('#timer').textContent=fmtS(s);if(s>MAX_REC)stopRec()},250);
 };
 $('#stopBtn').onclick=()=>stopRec();
+// A phone (Safari on iPhone) can't record the screen: only a file can be opened there
+if(!navigator.mediaDevices?.getDisplayMedia){$('#recBtn').hidden=true;document.querySelector('#recCard .tips').hidden=true;$('#recErr').textContent='בטלפון אי אפשר להקליט מהמסך. בוחרים קובץ (תזכורת קולית או קובץ מ"קבצים"), או פותחים את הדף ב-Chrome במחשב.'}
 function stopRec(){
   if(!st.stream)return;
   clearInterval(st.timer);st.stream.getTracks().forEach(t=>t.stop());st.stream=null;
@@ -567,7 +573,7 @@ class Take{
     q('.ttl').textContent=`הקלטה ${this.n} · ${fmtS(buf.duration)}${label?' · '+label:''}`;
     const W=4000,d=[...Array(buf.numberOfChannels)].map((_,c)=>buf.getChannelData(c)),step=Math.max(1,Math.floor(buf.length/W)),pk=new Float32Array(W);
     for(let x=0;x<W;x++){let m=0;const a=x*step,b=Math.min(buf.length,a+step);for(const ch of d)for(let i=a;i<b;i+=2){const v=Math.abs(ch[i]);if(v>m)m=v}pk[x]=m}
-    this.peaks=pk;this.wire();this.paintSegs();
+    this.peaks=pk;this.rv=$('#rec').value;this.ev=$('#ep').value;this.wire();this.paintSegs();this.paintDest();
     $('#takes').prepend(node);eds.push(this);this.activate();this.draw();this.transcript();
     node.scrollIntoView({behavior:'smooth',block:'start'});document.activeElement?.blur();
   }
@@ -595,6 +601,7 @@ class Take{
     q('.save').onclick=()=>this.save();
     q('.name').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();this.save()}});
     q('.close').onclick=()=>this.close();
+    q('.useTop').onclick=()=>{this.rv=$('#rec').value;this.ev=$('#ep').value;this.paintDest()};
     q('.addSeg').onclick=()=>this.addSeg();q('.cutSeg').onclick=()=>this.cutSeg();q('.playJoin').onclick=()=>this.playJoin();
     q('.undoSeg').onclick=()=>this.undoSeg();q('.clrSeg').onclick=()=>{if(this.segs.length){this.pushUndo();this.segs=[];this.paintSegs()}};
     q('.segList').addEventListener('click',e=>{
@@ -700,6 +707,13 @@ class Take{
   markKey(){const t=this.nowT(),s=this.sel;if(s&&s.e===s.s){if(Math.abs(t-s.s)<0.01)return;this.sel={s:Math.min(s.s,t),e:Math.max(s.s,t)}}else this.sel={s:t,e:t};this.draw()}
   markEnd(){const t=this.nowT(),s=this.sel||{s:t,e:t};s.e=t;if(s.e<s.s)s.s=s.e;this.sel=s;if(this.src&&this.playSel)this.playEnd=s.e;this.draw()}
   escape(){if(!this.sel)return false;this.sel=null;if(this.src&&this.playSel)this.playEnd=this.dur;this.draw();return true}
+  // A take opened before any episode was chosen follows the choice at the top until it is saved
+  hasDest(){return this.rv===NONE||st.cands.some(r=>r.id===this.rv)}
+  paintDest(){
+    if(!this.hasDest()){this.rv=$('#rec').value;this.ev=$('#ep').value}
+    const q=this.q,n=destName(this.rv,this.ev);q('.destTxt').textContent=n||'עוד לא נבחר פרק (למעלה)';
+    const tv=$('#rec').value;q('.useTop').hidden=!n||!(tv===NONE||st.cands.some(r=>r.id===tv))||(tv===this.rv&&(tv===NONE||$('#ep').value===this.ev));
+  }
   close(){this.stopPlay();this.txJob++;this.node.remove();eds.splice(eds.indexOf(this),1);if(act===this){act=null;if(eds.length)eds[eds.length-1].activate()}}
 
   // The whole recording's transcript, two minutes at a time; Gemini gives every word the second it starts at.
@@ -796,24 +810,27 @@ class Take{
     const tick=()=>{if(this.src!==s)return;const t=c.currentTime-this.playAt;if(t>=acc){this.stopPlay(true);return}const p=this.nowT();if(p<this.v0||p>this.v0+this.vlen())this.reveal(p);this.draw();this.raf=requestAnimationFrame(tick)};tick();
   }
   async save(){
-    const q=this.q,msg=q('.saveMsg'),r=cur(),e=curEp(),nm=q('.name'),name=nm.value.trim(),btn=q('.save');
+    this.paintDest();
+    const q=this.q,msg=q('.saveMsg'),r=st.cands.find(x=>x.id===this.rv),e=epOf(r,this.ev),nm=q('.name'),name=nm.value.trim(),btn=q('.save');
     if(btn.disabled)return;
     if(!st.link){showSetup(true);return}
-    if(!r&&!isNone()){msg.innerHTML='<span class="err">צריך לבחור הקלטה למעלה, או "בלי הקלטה".</span>';$('#rec').focus();return}
+    if(!r&&this.rv!==NONE){msg.innerHTML='<span class="err">צריך לבחור הקלטה למעלה, או "בלי הקלטה".</span>';$('#rec').focus();return}
     if(!name){msg.innerHTML='<span class="err">צריך שם לסינק.</span>';nm.focus();return}
     if(!this.ranges().length){msg.innerHTML='<span class="err">צריך לסמן את הסינק על הגל או בתמלול (גרירה, או I ואחר כך I או O), או להוסיף חלקים עם A.</span>';return}
     const len=this.ranges().reduce((x,q)=>x+q.e-q.s,0);if(len>MAX_SEC){msg.innerHTML='<span class="err">הסינק ארוך מ-2 דקות. צריך לקצר.</span>';return}
     if(len<0.3){msg.innerHTML='<span class="err">הסימון קצר מדי.</span>';return}
-    this.stopPlay();btn.disabled=true;msg.textContent='שומר ומתמלל...';nm.value='';
+    this.stopPlay();btn.disabled=true;msg.textContent='שומר ומתמלל...';nm.value='';let had=null;
     try{
       const chs=this.clip(),rate=this.buf.sampleRate;
+      // The parts went into this sink: the next sink of this take starts clean (⌘Z brings them back)
+      if(this.segs.length){had=this.segs;this.pushUndo();this.segs=[];this.paintSegs()}
       const body={name,recId:r?.id||'',epId:e?.id||'',epN:r?e?.n||1:'',recLabel:r?[r.date,r.show,r.title&&r.title!==r.show?r.title:'',(r.episodes||[]).length>1?(e?.label||'פרק '+e?.n):''].filter(Boolean).join(' '):'',dur:len,mp3:b64(await mp3(chs,rate)),tx:b64(await small(chs,rate))};
       btn.disabled=false; // the next sink of this take can be marked and saved while this one uploads
       const res=await fetch(st.link+'&op=sink',{method:'POST',body:JSON.stringify(body)});const j=await res.json();
       if(!j.ok)throw new Error(j.msg||'השמירה נכשלה');
       st.sinks.push({id:j.id,recId:r?.id||'',epId:e?.id||'',epN:r?e?.n||1:'',name,dur:len,state:j.state,text:j.text||''});paintList();
       msg.innerHTML=`<span class="okc">"${esc(name)}" נשמר בדסק.</span> ${esc(j.state==='מוכן'?'':j.msg)}`;
-    }catch(x){msg.innerHTML='<span class="err">"'+esc(name)+'" לא נשמר: '+esc(x.message||x)+'</span>';if(!nm.value)nm.value=name}
+    }catch(x){msg.innerHTML='<span class="err">"'+esc(name)+'" לא נשמר: '+esc(x.message||x)+'</span>';if(!nm.value)nm.value=name;if(had&&!this.segs.length){this.segs=had;this.paintSegs()}}
     finally{btn.disabled=false}
   }
 }
@@ -874,8 +891,10 @@ Take.prototype.save=async function(){
   if(!this.ranges().length){msg.innerHTML='<span class="err">צריך לסמן את הסינק על הגל או בתמלול, או להוסיף חלקים עם A.</span>';return}
   this.stopPlay();
   const file=name.replace(/[\\/:*?"<>|]/g,'_').slice(0,80)+'.mp3',a=document.createElement('a');
-  msg.textContent='מכין MP3...';
-  a.href=URL.createObjectURL(new Blob([await mp3(this.clip(),this.buf.sampleRate)],{type:'audio/mpeg'}));a.download=file;
+  msg.textContent='מכין MP3...';const chs=this.clip();
+  // The parts went into this sink: the next one starts clean (Cmd+Z brings them back)
+  if(this.segs.length){this.pushUndo();this.segs=[];this.paintSegs()}
+  a.href=URL.createObjectURL(new Blob([await mp3(chs,this.buf.sampleRate)],{type:'audio/mpeg'}));a.download=file;
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
   msg.innerHTML=`<span class="okc">"${esc(file)}" ירד למחשב (תיקיית ההורדות).</span>`;nm.value='';
 };
